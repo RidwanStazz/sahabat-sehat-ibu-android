@@ -1,4 +1,59 @@
-- name: Apply app icon & notification sound from web
+name: Build APK Sahabat Sehat Ibu
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Capacitor & Android
+        run: |
+          mkdir -p public
+          echo "<h1>Sahabat Sehat Ibu</h1>" > public/index.html
+          npm init -y
+          npm pkg set name="sahabat-sehat-ibu-wrapper"
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+          npx cap add android
+          npx cap sync android
+
+      - name: Ensure Kotlin Gradle plugin for Capacitor plugins
+        run: |
+          node -e '
+            const fs = require("fs");
+            const rootGradle = "android/build.gradle";
+            let content = fs.readFileSync(rootGradle, "utf8");
+            if (!content.includes("org.jetbrains.kotlin:kotlin-gradle-plugin")) {
+              content = content.replace(
+                /dependencies\s*\{/,
+                `dependencies {\n        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21"`
+              );
+              fs.writeFileSync(rootGradle, content);
+            }
+            const varsFile = "android/variables.gradle";
+            if (fs.existsSync(varsFile)) {
+              let vars = fs.readFileSync(varsFile, "utf8");
+              if (!vars.includes("kotlinVersion")) {
+                vars = vars.replace(
+                  /ext\s*\{/,
+                  "ext {\n    kotlinVersion = \x272.0.21\x27"
+                );
+                fs.writeFileSync(varsFile, vars);
+              }
+            }
+          '
+
+      - name: Apply app icon & notification sound from web
         run: |
           mkdir -p android/app/src/main/res/raw android/app/src/main/res/mipmap-anydpi-v26
 
@@ -24,7 +79,6 @@
               cp -f "$ICON_TMP" "android/app/src/main/res/$d/ic_launcher_foreground.png"
             done
 
-            # Paksa adaptive icon pakai PNG yang sama agar tidak balik ke robot Android
             cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -37,3 +91,14 @@ EOF
           fi
 
           curl -fsSL "https://sahabat-sehat-ibu.pages.dev/alarm_obat.wav" -o "android/app/src/main/res/raw/alarm_obat.wav" || true
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sahabat-sehat-ibu-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
