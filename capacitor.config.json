@@ -1,0 +1,9 @@
+{
+  "appId": "com.sahabatsehat.ibu",
+  "appName": "Sahabat Sehat Ibu",
+  "webDir": "public",
+  "server": {
+    "url": "https://sahabat-sehat-ibu.pages.dev",
+    "cleartext": false
+  }
+}
