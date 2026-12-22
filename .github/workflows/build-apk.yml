@@ -58,31 +58,20 @@ jobs:
           mkdir -p android/app/src/main/res/raw android/app/src/main/res/mipmap-anydpi-v26
           ICON_TMP="/tmp/sahabat_icon.png"
           rm -f "$ICON_TMP"
-          for u in \
-            "https://sahabat-sehat-ibu.pages.dev/icon-512.png" \
-            "https://sahabat-sehat-ibu.pages.dev/pwa-512x512.png" \
-            "https://sahabat-sehat-ibu.pages.dev/logo.png" \
-            "https://sahabat-sehat-ibu.pages.dev/favicon.png"
-          do
-            if curl -fsSL "$u" -o "$ICON_TMP" && [ -s "$ICON_TMP" ]; then
-              echo "Dapat logo dari: $u"
-              break
-            fi
-          done
+
+          curl -fsSL "https://sahabat-sehat-ibu.pages.dev/pwa-192x192.png" -o "$ICON_TMP" || true
+
           if [ -s "$ICON_TMP" ]; then
+            rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml \
+                  android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
             for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
               mkdir -p "android/app/src/main/res/$d"
               cp -f "$ICON_TMP" "android/app/src/main/res/$d/ic_launcher.png"
               cp -f "$ICON_TMP" "android/app/src/main/res/$d/ic_launcher_round.png"
               cp -f "$ICON_TMP" "android/app/src/main/res/$d/ic_launcher_foreground.png"
             done
-            node -e '
-              const fs = require("fs");
-              const xml = `<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@mipmap/ic_launcher_foreground"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n`;
-              fs.writeFileSync("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml", xml);
-              fs.writeFileSync("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml", xml);
-            '
           fi
+
           curl -fsSL "https://sahabat-sehat-ibu.pages.dev/alarm_obat.wav" -o "android/app/src/main/res/raw/alarm_obat.wav" || true
 
       - name: Build debug APK
