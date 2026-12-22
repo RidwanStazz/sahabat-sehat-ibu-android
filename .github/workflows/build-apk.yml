@@ -59,7 +59,7 @@ jobs:
           ICON_TMP="/tmp/sahabat_icon.png"
           rm -f "$ICON_TMP"
 
-          curl -fsSL "https://sahabat-sehat-ibu.pages.dev/favicon-32x32.png" -o "$ICON_TMP" || true
+          curl -fsSL "https://sahabat-sehat-ibu.pages.dev/pwa-192x192.png" -o "$ICON_TMP" || true
 
           if [ -s "$ICON_TMP" ]; then
             rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml \
