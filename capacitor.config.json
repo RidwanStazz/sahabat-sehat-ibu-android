@@ -3,7 +3,7 @@
   "appName": "Ibu Sehat",
   "webDir": "www",
   "server": {
-    "url": "https://GANTI-LINK-WEB-KAMU.pages.dev",
+    "url": "https://sahabat-sehat-ibu.pages.dev/",
     "cleartext": false
   },
   "android": {
