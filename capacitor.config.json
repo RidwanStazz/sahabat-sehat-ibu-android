@@ -3,7 +3,7 @@
   "appName": "Ibu Sehat",
   "webDir": "www",
   "server": {
-    "url": "https://sahabat-sehat-ibu.pages.dev/",
+    "url": "https://GANTI-LINK-WEB-KAMU.pages.dev",
     "cleartext": false
   },
   "android": {
@@ -12,7 +12,8 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_launcher",
-      "iconColor": "#0F766E"
+      "iconColor": "#0F766E",
+      "sound": "notif_lembut.wav"
     }
   }
 }
