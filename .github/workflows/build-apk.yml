@@ -1,86 +1,83 @@
-name: Build APK Sahabat Sehat Ibu
+name: Build Ibu Sehat Android APK
+
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
-  build:
+  build-android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Repo
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22'
 
-      - uses: actions/setup-java@v5
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 21
+          distribution: 'temurin'
+          java-version: '21'
 
-      - name: Setup Capacitor & Android
+      - name: Siapkan Folder Web Fallback & Install Capacitor
         run: |
-          mkdir -p public
-          echo "<h1>Sahabat Sehat Ibu</h1>" > public/index.html
-          npm init -y
-          npm pkg set name="sahabat-sehat-ibu-wrapper"
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+          mkdir -p www
+          echo '<!DOCTYPE html><html><body style="background:#F4F7F6;color:#0F172A;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;padding:24px;"><div><h2>Ibu Sehat</h2><p>Pastikan koneksi internet aktif, lalu buka ulang aplikasi.</p></div></body></html>' > www/index.html
+          npm install
+
+      - name: Generate Project Android
+        run: |
           npx cap add android
           npx cap sync android
 
-      - name: Ensure Kotlin Gradle plugin for Capacitor plugins
+      - name: Tambah Izin Notifikasi Android (Android 13+)
         run: |
           node -e '
             const fs = require("fs");
-            const rootGradle = "android/build.gradle";
-            let content = fs.readFileSync(rootGradle, "utf8");
-            if (!content.includes("org.jetbrains.kotlin:kotlin-gradle-plugin")) {
-              content = content.replace(
-                /dependencies\s*\{/,
-                `dependencies {\n        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21"`
-              );
-              fs.writeFileSync(rootGradle, content);
-            }
-            const varsFile = "android/variables.gradle";
-            if (fs.existsSync(varsFile)) {
-              let vars = fs.readFileSync(varsFile, "utf8");
-              if (!vars.includes("kotlinVersion")) {
-                vars = vars.replace(
-                  /ext\s*\{/,
-                  "ext {\n    kotlinVersion = \x272.0.21\x27"
-                );
-                fs.writeFileSync(varsFile, vars);
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            const perms = [
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.SCHEDULE_EXACT_ALARM",
+              "android.permission.RECEIVE_BOOT_COMPLETED",
+              "android.permission.WAKE_LOCK",
+              "android.permission.VIBRATE"
+            ];
+            for (const perm of perms) {
+              if (!xml.includes(perm)) {
+                xml = xml.replace("<application", `<uses-permission android:name="${perm}" />\n    <application`);
               }
             }
+            fs.writeFileSync(p, xml);
+            console.log("Izin notifikasi berhasil ditambahkan ke AndroidManifest.xml!");
           '
 
-      - name: Apply app icon & notification sound from web
+      - name: Pasang Ikon Otomatis dari Web
         run: |
-          mkdir -p android/app/src/main/res/raw android/app/src/main/res/mipmap-anydpi-v26
-          ICON_TMP="/tmp/sahabat_icon.png"
-          rm -f "$ICON_TMP"
-
-          curl -fsSL "https://sahabat-sehat-ibu.pages.dev/pwa-192x192.png" -o "$ICON_TMP" || true
-
-          if [ -s "$ICON_TMP" ]; then
-            rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml \
-                  android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-            for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-              mkdir -p "android/app/src/main/res/$d"
-              cp -f "$ICON_TMP" "android/app/src/main/res/$d/ic_launcher.png"
-              cp -f "$ICON_TMP" "android/app/src/main/res/$d/ic_launcher_round.png"
-              cp -f "$ICON_TMP" "android/app/src/main/res/$d/ic_launcher_foreground.png"
+          APP_URL=$(node -p "require('./capacitor.config.json').server.url.replace(/\/$/, '')")
+          if curl -fsSL "$APP_URL/icon-512.png" -o app-icon.png && [ -s app-icon.png ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            for dir in android/app/src/main/res/mipmap-*dpi; do
+              cp app-icon.png "$dir/ic_launcher.png"
+              cp app-icon.png "$dir/ic_launcher_round.png"
             done
+            echo "Ikon berhasil dipasang dari $APP_URL/icon-512.png!"
+          else
+            echo "Ikon belum ditemukan di $APP_URL/icon-512.png, lanjut pakai ikon bawaan."
           fi
 
-          curl -fsSL "https://sahabat-sehat-ibu.pages.dev/alarm_obat.wav" -o "android/app/src/main/res/raw/alarm_obat.wav" || true
-
-      - name: Build debug APK
+      - name: Build Debug APK
+        working-directory: android
         run: |
-          cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: sahabat-sehat-ibu-apk
+          name: Ibu-Sehat-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
