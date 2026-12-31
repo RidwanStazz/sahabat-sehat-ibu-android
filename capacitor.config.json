@@ -1,9 +1,18 @@
 {
-  "appId": "com.sahabatsehat.ibu",
-  "appName": "Sahabat Sehat Ibu",
-  "webDir": "public",
+  "appId": "com.markone.ibusehat",
+  "appName": "Ibu Sehat",
+  "webDir": "www",
   "server": {
-    "url": "https://sahabat-sehat-ibu.pages.dev",
+    "url": "https://sahabat-sehat-ibu.pages.dev/",
     "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#F4F7F6"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_launcher",
+      "iconColor": "#0F766E"
+    }
   }
 }
