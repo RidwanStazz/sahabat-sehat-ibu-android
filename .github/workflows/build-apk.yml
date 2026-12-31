@@ -102,7 +102,6 @@ jobs:
             fs.writeFileSync(filename, buf);
           }
 
-          // 1. Lonceng Lembut (Chime ala iOS)
           writeWav('android/app/src/main/res/raw/notif_lembut.wav', 2.0, [
             { f: 523.25, t: 0.0, d: 0.9, decay: 4.0, vol: 0.45 },
             { f: 659.25, t: 0.16, d: 0.9, decay: 4.0, vol: 0.45 },
@@ -110,7 +109,6 @@ jobs:
             { f: 1046.5, t: 0.48, d: 1.3, decay: 3.2, vol: 0.5 }
           ]);
 
-          // 2. Melodi Hangat (2x alunan lembut)
           writeWav('android/app/src/main/res/raw/notif_melodi.wav', 2.4, [
             { f: 392.0, t: 0.0, d: 0.6, decay: 4.5, vol: 0.42 },
             { f: 493.88, t: 0.15, d: 0.6, decay: 4.5, vol: 0.42 },
@@ -120,7 +118,6 @@ jobs:
             { f: 783.99, t: 1.32, d: 1.0, decay: 3.0, vol: 0.5 }
           ]);
 
-          // 3. Dering Jelas (Jelas terdengar untuk orang tua)
           writeWav('android/app/src/main/res/raw/notif_tegas.wav', 2.2, [
             { f: 880.0, t: 0.0, d: 0.35, decay: 6.0, vol: 0.55 },
             { f: 1174.66, t: 0.14, d: 0.4, decay: 5.5, vol: 0.55 },
@@ -129,28 +126,35 @@ jobs:
             { f: 880.0, t: 1.3, d: 0.4, decay: 5.0, vol: 0.55 },
             { f: 1174.66, t: 1.44, d: 0.65, decay: 3.5, vol: 0.6 }
           ]);
-
-          console.log('3 suara notifikasi .wav berhasil dibuat di res/raw!');
           EOF
           for f in notif_lembut.wav notif_melodi.wav notif_tegas.wav; do
             if [ -f "$f" ]; then
               cp "$f" "android/app/src/main/res/raw/$f"
-              echo "Menggunakan file audio custom $f dari repo!"
             fi
           done
 
       - name: Pasang Ikon Otomatis dari Web
         run: |
           APP_URL=$(node -p "require('./capacitor.config.json').server.url.replace(/\/$/, '')")
-          if curl -fsSL "$APP_URL/icon-512.png" -o app-icon.png && [ -s app-icon.png ]; then
-            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          ICON_OK=0
+          for fname in pwa-maskable-512x512.png pwa-512x512.png icon-512.png; do
+            if curl -fsSL "$APP_URL/$fname" -o app-icon.png && node -e "const b=require('fs').readFileSync('app-icon.png'); process.exit(b.length>8 && b[0]===0x89 && b[1]===0x50 && b[2]===0x4E && b[3]===0x47 ? 0 : 1)"; then
+              echo "Ikon PNG valid ditemukan: $APP_URL/$fname"
+              ICON_OK=1
+              break
+            fi
+          done
+          if [ "$ICON_OK" -eq 1 ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-anydpi
             for dir in android/app/src/main/res/mipmap-*dpi; do
               cp app-icon.png "$dir/ic_launcher.png"
               cp app-icon.png "$dir/ic_launcher_round.png"
+              cp app-icon.png "$dir/ic_launcher_foreground.png"
             done
-            echo "Ikon berhasil dipasang dari $APP_URL/icon-512.png!"
+            echo "Ikon Ibu Sehat berhasil dipasang!"
           else
-            echo "Ikon belum ditemukan di $APP_URL/icon-512.png, lanjut pakai ikon bawaan."
+            echo "GAGAL: File PNG ikon tidak ditemukan di $APP_URL"
+            exit 1
           fi
 
       - name: Build Debug APK
